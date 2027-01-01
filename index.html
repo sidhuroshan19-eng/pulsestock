@@ -1,524 +1,603 @@
-html_code = """<!DOCTYPE html>
+academy_html = """<!DOCTYPE html>
 <html lang="en" data-theme="dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PulseStock Live — Multi-Source Buy/Sell Intelligence</title>
+  <title>PulseStock Academy — Stock Market Mastery & Quorum Guide</title>
   <style>
     :root {
-      --bg: #0b0f17; --panel: #121826; --panel-2: #182032; --text: #e6edf7;
-      --muted: #94a3b8; --border: #263248; --green: #22c55e; --green-bg: rgba(34,197,94,.12);
-      --red: #ef4444; --red-bg: rgba(239,68,68,.14); --amber: #f59e0b; --amber-bg: rgba(245,158,11,.14);
+      --bg: #0a0f18;
+      --panel: #111827;
+      --panel-2: #172133;
+      --text: #e6edf7;
+      --muted: #94a3b8;
+      --border: #253249;
+      --green: #22c55e;
+      --green-bg: rgba(34, 197, 94, 0.12);
+      --red: #ef4444;
+      --red-bg: rgba(239, 68, 68, 0.14);
+      --amber: #f59e0b;
+      --amber-bg: rgba(245, 158, 11, 0.14);
       --accent: #38bdf8;
+      --accent-2: #818cf8;
     }
     [data-theme="light"] {
-      --bg: #f4f7fb; --panel: #fff; --panel-2: #eef2f7; --text: #0f172a;
-      --muted: #475569; --border: #cbd5e1; --green: #15803d; --green-bg: rgba(21,128,61,.1);
-      --red: #b91c1c; --red-bg: rgba(185,28,28,.1); --amber: #b45309; --amber-bg: rgba(180,83,9,.12);
+      --bg: #f4f7fb;
+      --panel: #ffffff;
+      --panel-2: #eef2f7;
+      --text: #0f172a;
+      --muted: #475569;
+      --border: #cbd5e1;
+      --green: #15803d;
+      --green-bg: rgba(21, 128, 61, 0.1);
+      --red: #b91c1c;
+      --red-bg: rgba(185, 28, 28, 0.1);
+      --amber: #b45309;
+      --amber-bg: rgba(180, 83, 9, 0.12);
       --accent: #0284c7;
+      --accent-2: #4f46e5;
     }
     * { box-sizing: border-box; }
-    body { margin: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; background: var(--bg); color: var(--text); }
-    header { display:flex; flex-wrap:wrap; gap:10px; align-items:center; justify-content:space-between; padding:12px 18px; background:var(--panel); border-bottom:1px solid var(--border); position:sticky; top:0; z-index:10; }
-    .brand { font-weight:700; font-size:1.05rem; display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
-    .controls { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
-    input, select, button { background:var(--panel-2); color:var(--text); border:1px solid var(--border); border-radius:8px; padding:7px 11px; font-size:.86rem; }
-    button { cursor:pointer; font-weight:600; }
-    button.primary { background:var(--accent); color:#06101c; border-color:transparent; }
-    .layout { display:grid; grid-template-columns:290px 1fr 360px; gap:14px; padding:14px 18px; max-width:1560px; margin:0 auto; }
-    @media (max-width:1160px) { .layout { grid-template-columns:1fr; } }
-    .card { background:var(--panel); border:1px solid var(--border); border-radius:12px; padding:14px; }
-    .grid-2 { display:grid; grid-template-columns:1fr auto; gap:6px; margin-bottom:8px; }
-    .stock-item { padding:9px; border-radius:8px; border:1px solid transparent; cursor:pointer; margin-bottom:7px; background:var(--panel-2); }
-    .stock-item.active { border-color:var(--accent); }
-    .verdict-banner { border:1px solid var(--border); border-radius:10px; padding:12px; margin-bottom:12px; display:flex; flex-wrap:wrap; gap:12px; align-items:center; justify-content:space-between; background:var(--panel-2); }
-    .verdict-pill { padding:6px 12px; border-radius:999px; font-weight:800; font-size:.9rem; border:1px solid currentColor; }
-    .verdict-buy { color:var(--green); background:var(--green-bg); }
-    .verdict-sell { color:var(--red); background:var(--red-bg); }
-    .verdict-hold { color:var(--amber); background:var(--amber-bg); }
-    .tabs { display:flex; gap:8px; margin-bottom:12px; flex-wrap:wrap; }
-    .tab.active { background:var(--accent); color:#06101c; border-color:transparent; }
-    .bullet { border-left:4px solid var(--border); padding:11px; border-radius:8px; margin-bottom:9px; background:var(--panel-2); cursor:pointer; }
-    .bullet.green { border-left-color:var(--green); background:var(--green-bg); color:var(--green); }
-    .bullet.red { border-left-color:var(--red); background:var(--red-bg); color:var(--red); }
-    .bullet-text { color:var(--text); font-weight:500; margin-bottom:5px; }
-    .meta-row { display:flex; flex-wrap:wrap; gap:6px; align-items:center; font-size:.77rem; }
-    .badge { padding:2px 8px; border-radius:999px; font-weight:700; border:1px solid currentColor; }
-    .badge.ok { color:var(--green); }
-    .badge.warn { color:var(--amber); }
-    .badge.err { color:var(--red); }
-    .muted { color:var(--muted); font-size:.82rem; }
-    .source-box { border:1px solid var(--border); border-radius:8px; padding:9px; margin-top:8px; background:var(--panel-2); font-size:.8rem; }
-    .modal-backdrop { position:fixed; inset:0; background:rgba(0,0,0,.65); display:none; align-items:center; justify-content:center; z-index:50; padding:16px; }
-    .modal-backdrop.open { display:flex; }
-    .modal { max-width:700px; width:100%; max-height:86vh; overflow:auto; }
-    code { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:.78rem; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 20px;
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+    .brand { font-weight: 800; font-size: 1.08rem; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .badge {
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      border: 1px solid currentColor;
+    }
+    .badge.ok { color: var(--green); background: var(--green-bg); }
+    .badge.warn { color: var(--amber); background: var(--amber-bg); }
+    .badge.err { color: var(--red); background: var(--red-bg); }
+    .badge.info { color: var(--accent); background: rgba(56,189,248,0.12); }
+    .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    input, select, button, textarea {
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 0.86rem;
+    }
+    button { cursor: pointer; font-weight: 600; }
+    button.primary { background: var(--accent); color: #06101c; border-color: transparent; }
+    .hero {
+      max-width: 1480px;
+      margin: 16px auto 0;
+      padding: 0 20px;
+    }
+    .hero-card {
+      background: linear-gradient(135deg, var(--panel) 0%, var(--panel-2) 100%);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .hero-stats { display: flex; gap: 12px; flex-wrap: wrap; }
+    .stat-box {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 14px;
+      min-width: 130px;
+    }
+    .stat-val { font-size: 1.2rem; font-weight: 800; color: var(--accent); }
+    .nav-bar {
+      max-width: 1480px;
+      margin: 14px auto 0;
+      padding: 0 20px;
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .nav-btn.active { background: var(--accent); color: #06101c; border-color: transparent; }
+    main {
+      max-width: 1480px;
+      margin: 14px auto 32px;
+      padding: 0 20px;
+      display: grid;
+      grid-template-columns: 320px 1fr;
+      gap: 16px;
+    }
+    @media (max-width: 1040px) { main { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+    .muted { color: var(--muted); font-size: 0.85rem; }
+    .module-item {
+      padding: 11px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      margin-bottom: 8px;
+      cursor: pointer;
+    }
+    .module-item.active { border-color: var(--accent); }
+    .module-item.done { border-left: 4px solid var(--green); }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+    .checklist-row {
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      margin-bottom: 8px;
+    }
+    .quiz-opt {
+      display: block;
+      width: 100%;
+      text-align: left;
+      margin-bottom: 8px;
+      padding: 10px 12px;
+    }
+    .callout {
+      border-left: 4px solid var(--amber);
+      background: var(--amber-bg);
+      padding: 12px 14px;
+      border-radius: 8px;
+      margin-top: 12px;
+    }
+    .callout.good { border-left-color: var(--green); background: var(--green-bg); }
+    .callout.bad { border-left-color: var(--red); background: var(--red-bg); }
+    .hidden { display: none; }
+    code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.82rem; }
   </style>
 </head>
 <body>
   <header>
     <div class="brand">
-      <span>PulseStock Live</span>
-      <span class="badge warn" id="feedBadge">OFFLINE / DEMO</span>
+      <span>PulseStock Academy</span>
+      <span class="badge info">INVESTOR PLAYBOOK</span>
+      <span class="badge warn">EDUCATIONAL · NOT FINANCIAL ADVICE</span>
     </div>
     <div class="controls">
-      <input id="searchInput" type="search" placeholder="Search ticker, peer, dep..." />
-      <select id="regionFilter">
-        <option value="ALL">All Regions</option>
-        <option value="INDIA">India (NSE/BSE)</option>
-        <option value="US">United States (SEC/NYSE/NASDAQ)</option>
-        <option value="GLOBAL">Global</option>
+      <select id="marketTrack">
+        <option value="BOTH">India (NSE/BSE) + Global</option>
+        <option value="INDIA">India (SEBI / NSE / BSE)</option>
+        <option value="US">United States (SEC EDGAR)</option>
       </select>
-      <select id="indiaCategoryFilter">
-        <option value="ALL">All Indian Categories</option>
-        <option value="NIFTY50">Nifty 50</option>
-        <option value="PSU">PSU</option>
-        <option value="DEFENCE">Defence</option>
-        <option value="IT">IT Services</option>
-      </select>
-      <button id="refreshLiveBtn" class="primary">Fetch Live Multi-Source</button>
-      <button id="sourcesModalBtn">API Keys & Limits</button>
+      <button id="resetProgressBtn">Reset Progress</button>
       <button id="themeBtn">Light/Dark</button>
     </div>
   </header>
 
-  <main class="layout">
-    <aside class="card">
-      <div class="muted" style="margin-bottom:6px;">Add Any Stock (India / US / Global)</div>
-      <div class="grid-2">
-        <input id="newSymbolInput" placeholder="e.g. NVDA, AAPL, RELIANCE.NS" />
-        <button id="addStockBtn" class="primary">Add</button>
+  <section class="hero">
+    <div class="hero-card">
+      <div>
+        <h1 style="margin:0 0 4px; font-size:1.35rem;">How to Invest & Become a Disciplined Stock Market Player</h1>
+        <div class="muted">Master source-of-truth verification, valuation literacy, position sizing, behavioral traps, and pre-trade checklists before risking capital.</div>
       </div>
-      <select id="newRegionSelect" style="width:100%; margin-bottom:8px;">
-        <option value="US">US (Finnhub + SEC EDGAR)</option>
-        <option value="INDIA">India (Needs proxy/feed for ticks)</option>
-        <option value="GLOBAL">Global (Alpha Vantage / JSON)</option>
-      </select>
-      <div class="grid-2">
-        <input id="groupNameInput" placeholder="Watchlist group..." />
-        <button id="addGroupBtn">Group</button>
-      </div>
-      <select id="groupFilter" style="width:100%; margin-bottom:10px;">
-        <option value="ALL">All Groups</option>
-      </select>
-      <div id="stockList"></div>
-    </aside>
-
-    <section class="card">
-      <div id="stockHeader" style="margin-bottom:10px;"></div>
-      <div class="verdict-banner" id="verdictBanner"></div>
-      <div class="tabs">
-        <button class="tab active" data-window="TODAY">Latest (Today)</button>
-        <button class="tab" data-window="7D">Last 7 Days</button>
-        <button class="tab" data-window="UPCOMING">Upcoming / Filings</button>
-        <button class="tab" data-window="DEPS">Dependencies</button>
-      </div>
-      <div id="claimsFeed"></div>
-    </section>
-
-    <aside class="card">
-      <h3 style="margin-top:0;">Source Audit & Conclusion Logic</h3>
-      <p class="muted">Click any bullet to inspect live sources, timestamps, and quorum downgrades.</p>
-      <div id="auditPanel"></div>
-    </aside>
-  </main>
-
-  <div class="modal-backdrop" id="sourcesModal">
-    <div class="card modal">
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-        <h3 style="margin:0;">Multi-Source Keys (Saved Locally in Browser Only)</h3>
-        <button id="closeModalBtn">Close</button>
-      </div>
-      <p class="muted">Keys stay in your browser's <code>localStorage</code> and are never committed to GitHub. Free tiers may be delayed or rate-limited; Indian NSE/BSE live ticks still require a backend/worker proxy due to exchange CORS & licensing restrictions.</p>
-      <div style="margin-bottom:8px;">
-        <label class="muted">Finnhub API Key (US quotes + news)</label>
-        <input id="finnhubKeyInput" type="password" style="width:100%; margin-top:4px;" placeholder="Enter Finnhub token" />
-      </div>
-      <div style="margin-bottom:10px;">
-        <label class="muted">Alpha Vantage API Key (Global fallback quotes)</label>
-        <input id="alphaKeyInput" type="password" style="width:100%; margin-top:4px;" placeholder="Enter Alpha Vantage key" />
-      </div>
-      <div style="display:flex; gap:8px;">
-        <button id="saveKeysBtn" class="primary">Save Keys Locally</button>
-        <button id="clearKeysBtn">Clear Keys</button>
+      <div class="hero-stats">
+        <div class="stat-box">
+          <div class="muted">Lessons Completed</div>
+          <div class="stat-val" id="statLessons">0 / 6</div>
+        </div>
+        <div class="stat-box">
+          <div class="muted">Quiz Mastery</div>
+          <div class="stat-val" id="statQuiz">0 / 3</div>
+        </div>
+        <div class="stat-box">
+          <div class="muted">Checklist Gate</div>
+          <div class="stat-val" id="statGate">LOCKED</div>
+        </div>
       </div>
     </div>
-  </div>
+  </section>
+
+  <nav class="nav-bar">
+    <button class="nav-btn active" data-view="curriculum">Curriculum & Lessons</button>
+    <button class="nav-btn" data-view="sizing">Risk & Position Sizing Lab</button>
+    <button class="nav-btn" data-view="checklist">Pre-Trade Quorum Gate</button>
+    <button class="nav-btn" data-view="quiz">Skill Check Quiz</button>
+  </nav>
+
+  <main>
+    <aside class="card" style="align-self:start;">
+      <h3 style="margin-top:0;">Learning Path</h3>
+      <div id="moduleList"></div>
+    </aside>
+
+    <section>
+      <div id="view-curriculum" class="card"></div>
+
+      <div id="view-sizing" class="card hidden">
+        <h2 style="margin-top:0;">Risk & Position Sizing Lab</h2>
+        <p class="muted">Good players decide their maximum loss <em>before</em> picking an entry price. Keep single-trade risk modest (often 0.5%–2% of capital).</p>
+        <div class="grid-2">
+          <div>
+            <label class="muted">Total Account Capital (INR or USD)</label>
+            <input id="capitalInput" type="number" value="500000" min="1000" style="width:100%; margin-top:4px;" />
+          </div>
+          <div>
+            <label class="muted">Max Risk Per Trade (%)</label>
+            <input id="riskPctInput" type="number" value="1" step="0.25" min="0.1" max="10" style="width:100%; margin-top:4px;" />
+          </div>
+          <div>
+            <label class="muted">Entry Price</label>
+            <input id="entryInput" type="number" value="1250" step="0.05" min="0.01" style="width:100%; margin-top:4px;" />
+          </div>
+          <div>
+            <label class="muted">Stop-Loss / Invalidation Price</label>
+            <input id="stopInput" type="number" value="1187.5" step="0.05" min="0.01" style="width:100%; margin-top:4px;" />
+          </div>
+        </div>
+        <div id="sizingOutput" class="callout" style="margin-top:14px;"></div>
+      </div>
+
+      <div id="view-checklist" class="card hidden">
+        <h2 style="margin-top:0;">Pre-Trade Quorum & Discipline Gate</h2>
+        <p class="muted">Check every rule you have actually verified. A trade only earns a <strong>GREEN</strong> readiness status when all gates pass.</p>
+        <div id="checklistBox"></div>
+        <div id="gateBanner" class="callout"></div>
+      </div>
+
+      <div id="view-quiz" class="card hidden">
+        <h2 style="margin-top:0;">Market Player Skill Check</h2>
+        <p class="muted">Test whether you catch media hype, conflicting filings, and position-sizing mistakes.</p>
+        <div id="quizBox"></div>
+      </div>
+    </section>
+  </main>
 
   <script>
-    const STORAGE_KEY = "pulsestock_live_v2";
-    const KEYS_STORAGE = "pulsestock_api_keys_v1";
-    const CIK_MAP = { NVDA: "0001045810", AAPL: "0000320193", MSFT: "0000789019", TSLA: "0001318605", AMD: "0000002488" };
+    const STORAGE_KEY = "pulsestock_academy_v1";
 
-    function esc(v) {
-      return String(v ?? "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");
-    }
-    function safeUrl(u) {
-      try { const p = new URL(u); return (p.protocol === "https:" || p.protocol === "http:") ? p.href : "#"; } catch { return "#"; }
-    }
+    const MODULES = [
+      {
+        id: "m1",
+        level: "Foundation",
+        title: "1. How Markets Work & Tier 1–3 Truth",
+        summary: "Separate primary filings from headlines so rumors never drive entries.",
+        points: [
+          "Tier 1 (Statutory): SEC EDGAR filings (10-K, 10-Q, 8-K) in the US; SEBI & exchange disclosures in India.",
+          "Tier 2 (Market Infrastructure): Corporate action notices, settlement rules, ASM/circuit alerts, and verified quotes.",
+          "Tier 3 (Media & Social): Useful for timing context, never sufficient on its own for a high-conviction buy."
+        ],
+        indiaNote: "In India, cross-check earnings, board outcomes, and promoter pledging directly on NSE/BSE announcements before acting on TV clips.",
+        usNote: "In the US, read risk factors and cash-flow footnotes in 10-Q/10-K filings rather than relying only on headline EPS beats."
+      },
+      {
+        id: "m2",
+        level: "Fundamentals",
+        title: "2. Reading Business Quality & Valuation",
+        summary: "Price is what you pay; durability and cash conversion determine whether you survive drawdowns.",
+        points: [
+          "Check operating cash flow vs. reported net profit—persistent gaps deserve skepticism.",
+          "Compare P/E, EV/EBITDA, and growth against peers and historical bands, not in isolation.",
+          "Watch balance-sheet leverage, refinancing walls, and customer/supplier concentration."
+        ],
+        indiaNote: "Factor in working-capital cycles, PSU/government receivables, and ROCE across capex-heavy sectors.",
+        usNote: "Watch share-based compensation dilution, gross margin trajectory, and capex return on invested capital."
+      },
+      {
+        id: "m3",
+        level: "Edge & Ecosystem",
+        title: "3. Peers, Supply Chains & Catalysts",
+        summary: "Map second-order dependencies before assuming a contract or launch is priced in.",
+        points: [
+          "Track key suppliers, OEMs, and customers—warnings often show up upstream first.",
+          "Distinguish signed, funded orders from non-binding MOUs or aspirational guidance.",
+          "Ask 'what is already in the price?' before chasing a green candle."
+        ],
+        indiaNote: "Check order-book executable timelines and raw-material pass-through clauses.",
+        usNote: "Check backlog conversion, export/regulatory licensing, and hyperscaler/customer spend revisions."
+      },
+      {
+        id: "m4",
+        level: "Risk Control",
+        title: "4. Position Sizing & Drawdown Survival",
+        summary: "Your goal in month one is staying in the game with intact capital.",
+        points: [
+          "Define your thesis invalidation price before entering—never widen stops out of hope.",
+          "Cap single-position exposure and correlated sector bets so one shock cannot wipe out the account.",
+          "Keep a cash buffer so forced selling never dictates your exit."
+        ],
+        indiaNote: "Account for STT, brokerage, taxes, and liquidity/circuit limits on mid/small caps.",
+        usNote: "Account for earnings-gap risk, after-hours liquidity, and wash-sale rules if harvesting losses."
+      },
+      {
+        id: "m5",
+        level: "Psychology",
+        title: "5. Beating FOMO, Anchoring & Bias",
+        summary: "Most retail losses come from timing emotions rather than math.",
+        points: [
+          "Write down why you are buying (1–2 sentences) and what would prove you wrong.",
+          "Avoid averaging down into a broken thesis or structural governance red flag.",
+          "Separate investing (multi-year compounding) from trading (defined setup & exit)."
+        ],
+        indiaNote: "Watch out for operator/rumor spikes in illiquid counters and WhatsApp/Telegram tips.",
+        usNote: "Watch out for narrative crowding around mega-cap themes right after parabolic runs."
+      },
+      {
+        id: "m6",
+        level: "Process",
+        title: "6. Post-Trade Journal & Review Loop",
+        summary: "Review decisions by process quality, not just short-term P&L.",
+        points: [
+          "Log entry thesis, quorum score, position size, and emotional state at execution.",
+          "A lucky win from ignoring risk rules is still a process failure.",
+          "Re-underwrite holdings quarterly against new filings."
+        ],
+        indiaNote: "Review quarterly results and shareholding pattern shifts systematically.",
+        usNote: "Audit each position after 10-Q/10-K releases and guidance resets."
+      }
+    ];
 
-    const DEFAULT_STOCKS = [
-      { symbol:"NVDA", name:"NVIDIA Corporation", region:"US", indiaCategory:null, peers:["AMD","AVGO","TSM"], groups:["Global AI"], dependents:["CoWoS packaging","HBM vendors"], quote:null, claims:[] },
-      { symbol:"AAPL", name:"Apple Inc.", region:"US", indiaCategory:null, peers:["MSFT","GOOGL"], groups:["US MegaCap"], dependents:["Foxconn/TSMC assembly","Display suppliers"], quote:null, claims:[] },
-      { symbol:"BEL.NS", name:"Bharat Electronics Ltd", region:"INDIA", indiaCategory:"DEFENCE", peers:["HAL.NS","MAZDOCK.NS"], groups:["India Defence"], dependents:["PCB & RF vendors","PSU radar partners"], quote:null, claims:[
-        { id:"bel-seed", window:"UPCOMING", claimType:"CATALYST_UPTICK", intendedSentiment:"NO_RISK", isSampleData:true, conflicts:[], text:"India defence filing seed (add NSE/BSE proxy or data/claims.json for live Indian quotes).", sources:[{ tier:2, publisher:"NSE/BSE Feed Required", url:"https://www.nseindia.com", fetchedAtUtc:"2027-01-01T00:00:00Z", checksum:"pending-india-proxy" }] }
-      ]},
-      { symbol:"RELIANCE.NS", name:"Reliance Industries Ltd", region:"INDIA", indiaCategory:"NIFTY50", peers:["TCS.NS","HDFCBANK.NS"], groups:["Nifty 50"], dependents:["O2C feedstock","Solar EPC"], quote:null, claims:[] }
+    const CHECKLIST = [
+      "I located at least one Tier 1 filing or Tier 2 exchange/market record (not just headlines).",
+      "I checked for conflicting numbers, delayed filings, or governance/pledge red flags.",
+      "I know the company's main valuation multiple and its key peer/dependency risks.",
+      "I calculated position size from a predefined invalidation/stop level (Risk Lab).",
+      "I have a written thesis and am not acting purely on FOMO or a tip."
+    ];
+
+    const QUIZ = [
+      {
+        q: "A single financial blog claims a defence stock won a huge contract, with no exchange filing. What is the disciplined call?",
+        opts: [
+          "Buy immediately before the market reacts",
+          "Treat as unverified/caution until corroborated by primary exchange/regulatory disclosures",
+          "Double position size using margin"
+        ],
+        ans: 1,
+        why: "Media-only claims without Tier 1/2 corroboration carry high rumor and reversal risk."
+      },
+      {
+        q: "You have ₹5,00,000 capital, want max 1% risk (₹5,000), entry is ₹1,000, and invalidation is ₹950. How many shares?",
+        opts: ["500 shares", "100 shares", "50 shares"],
+        ans: 1,
+        why: "₹5,000 risk ÷ ₹50 per-share stop distance = 100 shares."
+      },
+      {
+        q: "What is the best habit after a trade hits your stop-loss?",
+        opts: [
+          "Turn off alerts and hope it rebounds",
+          "Log the thesis vs. outcome and check if quorum/risk rules were followed",
+          "Revenge-trade a leveraged ticker immediately"
+        ],
+        ans: 1,
+        why: "Consistent post-trade reviews build real edge without compounding emotional errors."
+      }
     ];
 
     let state = {
-      stocks: DEFAULT_STOCKS,
-      selectedSymbol: "NVDA",
-      window: "TODAY",
-      region: "ALL",
-      indiaCategory: "ALL",
-      group: "ALL",
-      query: "",
-      groups: ["Global AI", "US MegaCap", "India Defence", "Nifty 50"],
-      selectedClaimId: null,
-      liveCount: 0
+      selectedModule: "m1",
+      completedModules: [],
+      checks: [],
+      quizAnswers: {},
+      track: "BOTH"
     };
 
-    function getKeys() {
-      try { return JSON.parse(localStorage.getItem(KEYS_STORAGE) || "{}"); } catch { return {}; }
-    }
     function saveState() {
-      try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ stocks: state.stocks, groups: state.groups, selectedSymbol: state.selectedSymbol })); } catch {}
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {}
     }
     function loadState() {
       try {
         const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
-        if (raw?.stocks?.length) state.stocks = raw.stocks;
-        if (raw?.groups?.length) state.groups = raw.groups;
-        if (raw?.selectedSymbol) state.selectedSymbol = raw.selectedSymbol;
+        if (raw && typeof raw === "object") state = { ...state, ...raw };
       } catch {}
     }
 
-    function verifyClaim(c) {
-      const primary = (c.sources || []).filter(s => s.tier === 1 || s.tier === 2).length;
-      const hasConflict = Array.isArray(c.conflicts) && c.conflicts.length > 0;
-      if (c.isSampleData) return { color:"red", badge:"UNVERIFIED / DEMO", cls:"warn", score:-1, reason:"Sample/placeholder entry; does not count as verified live evidence." };
-      if (hasConflict) return { color:"red", badge:"CONFLICT -> CAUTION", cls:"err", score:-2, reason:"Sources conflict: " + c.conflicts.join("; ") };
-      if (c.intendedSentiment === "RISK") return { color:"red", badge:"RISK SIGNAL", cls:"err", score:-2, reason:"Risk/caution indicator from sourced feed." };
-      if (primary >= 1) return { color:"green", badge:"SOURCED", cls:"ok", score:2, reason:"Backed by primary filing or market feed." };
-      return { color:"red", badge:"MEDIA-ONLY", cls:"warn", score:0, reason:"Media-only context; insufficient for no-risk buy signal." };
-    }
-
-    function computeConclusion(stock) {
-      const claims = stock.claims || [];
-      const verified = claims.map(c => ({ c, v: verifyClaim(c) }));
-      const liveClaims = verified.filter(x => !x.c.isSampleData);
-      const conflicts = verified.filter(x => x.c.conflicts?.length).length;
-      const quote = stock.quote;
-      let score = 0;
-      const reasons = [];
-
-      if (quote && typeof quote.dp === "number") {
-        if (quote.dp >= 1.5) { score += 1; reasons.push(`Momentum +${quote.dp.toFixed(2)}% (${quote.source})`); }
-        else if (quote.dp <= -1.5) { score -= 2; reasons.push(`Drawdown ${quote.dp.toFixed(2)}% (${quote.source})`); }
-        else { reasons.push(`Flat move ${quote.dp.toFixed(2)}% (${quote.source})`); }
-      } else {
-        reasons.push("No live quote yet (add Finnhub/Alpha Vantage key or India proxy)");
-      }
-
-      for (const x of liveClaims) {
-        score += x.v.score;
-      }
-      if (liveClaims.length) reasons.push(`${liveClaims.length} live-sourced claim(s)`);
-
-      if (conflicts > 0) {
-        return { action:"CAUTION / WAIT", cls:"verdict-sell", score, summary:"Conflicting sources detected — block Buy signal until reconciled." , reasons };
-      }
-      if (!quote && liveClaims.length === 0) {
-        return { action:"NO CONCLUSION (DATA MISSING)", cls:"verdict-hold", score:0, summary:"Connect live APIs or ./data/claims.json before buying/selling.", reasons };
-      }
-      if (score >= 2) return { action:"LEAN BUY (VERIFY RISK)", cls:"verdict-buy", score, summary:"Positive multi-source alignment; still size position with stop-loss.", reasons };
-      if (score <= -2) return { action:"LEAN SELL / AVOID", cls:"verdict-sell", score, summary:"Negative price/filing pressure or risk flags.", reasons };
-      return { action:"HOLD / WATCH", cls:"verdict-hold", score, summary:"Mixed or insufficient quorum for decisive entry/exit.", reasons };
-    }
-
-    async function fetchLiveForStock(stock) {
-      const keys = getKeys();
-      const now = new Date().toISOString();
-      const newClaims = [];
-      let quoteObj = stock.quote;
-
-      if (stock.region === "US" && keys.finnhub) {
-        try {
-          const [qRes, nRes] = await Promise.all([
-            fetch(`https://finnhub.io/api/v1/quote?symbol=${encodeURIComponent(stock.symbol)}&token=${encodeURIComponent(keys.finnhub)}`),
-            fetch(`https://finnhub.io/api/v1/company-news?symbol=${encodeURIComponent(stock.symbol)}&from=2026-12-25&to=2027-01-01&token=${encodeURIComponent(keys.finnhub)}`)
-          ]);
-          if (qRes.ok) {
-            const q = await qRes.json();
-            if (typeof q.c === "number" && q.c > 0) {
-              quoteObj = { price: q.c, dp: q.dp ?? 0, source: "Finnhub", fetchedAtUtc: now };
-              newClaims.push({
-                id: `${stock.symbol}-fh-q`, window:"TODAY", claimType:"MARKET_QUOTE",
-                intendedSentiment: (q.dp ?? 0) >= 0 ? "NO_RISK" : "RISK", isSampleData:false, conflicts:[],
-                text: `Live US quote $${q.c.toFixed(2)} (${(q.dp ?? 0) >= 0 ? "+" : ""}${(q.dp ?? 0).toFixed(2)}%) via Finnhub.`,
-                sources: [{ tier:2, publisher:"Finnhub", url:"https://finnhub.io", fetchedAtUtc:now, checksum:"live-api" }]
-              });
-            }
-          }
-          if (nRes.ok) {
-            const news = await nRes.json();
-            for (const item of (Array.isArray(news) ? news.slice(0, 3) : [])) {
-              newClaims.push({
-                id: `fh-${item.id || Math.random().toString(36).slice(2)}`, window:"7D", claimType:"NEWS_CONTEXT",
-                intendedSentiment:"NO_RISK", isSampleData:false, conflicts:[],
-                text: `${item.headline} (${item.source || "Wire"})`,
-                sources: [{ tier:3, publisher:item.source || "Finnhub News", url:item.url || "https://finnhub.io", fetchedAtUtc:now, checksum:"news-feed" }]
-              });
-            }
-          }
-        } catch {}
-      }
-
-      if (!quoteObj && keys.alpha && stock.region !== "INDIA") {
-        try {
-          const r = await fetch(`https://www.alphavantage.co/query?function=GLOBAL_QUOTE&symbol=${encodeURIComponent(stock.symbol)}&apikey=${encodeURIComponent(keys.alpha)}`);
-          if (r.ok) {
-            const j = await r.json();
-            const gq = j["Global Quote"];
-            if (gq && gq["05. price"]) {
-              const price = parseFloat(gq["05. price"]);
-              const dp = parseFloat(String(gq["10. change percent"] || "0").replace("%",""));
-              quoteObj = { price, dp, source:"Alpha Vantage", fetchedAtUtc:now };
-              newClaims.push({
-                id: `${stock.symbol}-av-q`, window:"TODAY", claimType:"MARKET_QUOTE",
-                intendedSentiment: dp >= 0 ? "NO_RISK" : "RISK", isSampleData:false, conflicts:[],
-                text: `Global quote ${price.toFixed(2)} (${dp >= 0 ? "+" : ""}${dp.toFixed(2)}%) via Alpha Vantage.`,
-                sources: [{ tier:2, publisher:"Alpha Vantage", url:"https://www.alphavantage.co", fetchedAtUtc:now, checksum:"av-live" }]
-              });
-            }
-          }
-        } catch {}
-      }
-
-      const cik = CIK_MAP[stock.symbol];
-      if (cik) {
-        try {
-          const r = await fetch(`https://data.sec.gov/submissions/CIK${cik}.json`);
-          if (r.ok) {
-            const doc = await r.json();
-            const rec = doc.filings?.recent || {};
-            const form = rec.form?.[0] || "Filing";
-            const fdate = rec.filingDate?.[0] || "";
-            newClaims.push({
-              id: `${stock.symbol}-sec-${fdate}-${form}`, window:"UPCOMING", claimType:"MATERIAL_EVENT",
-              intendedSentiment:"NO_RISK", isSampleData:false, conflicts:[],
-              text: `SEC EDGAR latest filing: ${form} on ${fdate}.`,
-              sources: [{ tier:1, publisher:"SEC EDGAR", url:`https://www.sec.gov/edgar/browse/?CIK=${cik}`, fetchedAtUtc:now, checksum:"sec-direct" }]
-            });
-          }
-        } catch {}
-      }
-
-      stock.quote = quoteObj;
-      if (newClaims.length) {
-        const keep = (stock.claims || []).filter(c => c.isSampleData && c.window === "UPCOMING" && stock.region === "INDIA");
-        stock.claims = [...newClaims, ...keep];
-        state.liveCount += 1;
-      }
-    }
-
-    async function mergeClaimsJson() {
-      try {
-        const res = await fetch("./data/claims.json", { cache:"no-store" });
-        if (!res.ok) return;
-        const data = await res.json();
-        if (!Array.isArray(data.stocks)) return;
-        const map = new Map(state.stocks.map(s => [s.symbol, s]));
-        for (const s of data.stocks) {
-          const cur = map.get(s.symbol);
-          if (cur) {
-            cur.claims = [...(s.claims || []), ...(cur.claims || []).filter(c => !c.isSampleData)];
-            state.liveCount += 1;
-          } else {
-            map.set(s.symbol, s);
-          }
-        }
-        state.stocks = Array.from(map.values());
-      } catch {}
-    }
-
-    async function refreshAllLive() {
-      const badge = document.getElementById("feedBadge");
-      badge.textContent = "FETCHING LIVE...";
-      badge.className = "badge warn";
-      state.liveCount = 0;
-      await mergeClaimsJson();
-      for (const s of state.stocks) {
-        await fetchLiveForStock(s);
-      }
-      saveState();
-      render();
-      badge.textContent = state.liveCount > 0 ? `LIVE SOURCES (${state.liveCount})` : "KEYS/PROXY NEEDED";
-      badge.className = state.liveCount > 0 ? "badge ok" : "badge warn";
-    }
-
-    function filteredStocks() {
-      return state.stocks.filter(s => {
-        if (state.region !== "ALL" && s.region !== state.region) return false;
-        if (state.indiaCategory !== "ALL" && s.indiaCategory !== state.indiaCategory) return false;
-        if (state.group !== "ALL" && !(s.groups || []).includes(state.group)) return false;
-        if (state.query) {
-          const q = state.query.toLowerCase();
-          const hay = `${s.symbol} ${s.name} ${(s.peers||[]).join(" ")} ${(s.dependents||[]).join(" ")}`.toLowerCase();
-          if (!hay.includes(q)) return false;
-        }
-        return true;
+    function renderModules() {
+      const listEl = document.getElementById("moduleList");
+      listEl.innerHTML = MODULES.map(m => {
+        const done = state.completedModules.includes(m.id);
+        const active = state.selectedModule === m.id;
+        return `
+          <div class="module-item ${active ? "active" : ""} ${done ? "done" : ""}" data-id="${m.id}">
+            <div class="muted">${m.level} · ${done ? "Completed" : "Unread"}</div>
+            <strong>${m.title}</strong>
+          </div>
+        `;
+      }).join("");
+      listEl.querySelectorAll(".module-item").forEach(el => {
+        el.onclick = () => {
+          state.selectedModule = el.dataset.id;
+          switchView("curriculum");
+          render();
+        };
       });
+
+      const m = MODULES.find(x => x.id === state.selectedModule) || MODULES[0];
+      const done = state.completedModules.includes(m.id);
+      const trackNotes = [];
+      if (state.track === "BOTH" || state.track === "INDIA") trackNotes.push(`<div><strong>India (NSE/BSE):</strong> ${m.indiaNote}</div>`);
+      if (state.track === "BOTH" || state.track === "US") trackNotes.push(`<div style="margin-top:6px;"><strong>US (SEC EDGAR):</strong> ${m.usNote}</div>`);
+
+      document.getElementById("view-curriculum").innerHTML = `
+        <div style="display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap; align-items:center;">
+          <div>
+            <span class="badge info">${m.level}</span>
+            <h2 style="margin:6px 0 2px;">${m.title}</h2>
+            <div class="muted">${m.summary}</div>
+          </div>
+          <button id="toggleCompleteBtn" class="${done ? "" : "primary"}">${done ? "Completed ✓" : "Mark Complete"}</button>
+        </div>
+        <ul style="margin-top:14px; padding-left:20px;">
+          ${m.points.map(p => `<li style="margin-bottom:8px;">${p}</li>`).join("")}
+        </ul>
+        <div class="callout good">${trackNotes.join("")}</div>
+      `;
+      document.getElementById("toggleCompleteBtn").onclick = () => {
+        if (done) state.completedModules = state.completedModules.filter(id => id !== m.id);
+        else state.completedModules.push(m.id);
+        saveState();
+        render();
+      };
+    }
+
+    function renderSizing() {
+      const cap = Math.max(0, Number(document.getElementById("capitalInput").value) || 0);
+      const riskPct = Math.max(0, Number(document.getElementById("riskPctInput").value) || 0);
+      const entry = Math.max(0, Number(document.getElementById("entryInput").value) || 0);
+      const stop = Math.max(0, Number(document.getElementById("stopInput").value) || 0);
+      const out = document.getElementById("sizingOutput");
+
+      if (!cap || !entry || stop >= entry) {
+        out.className = "callout bad";
+        out.innerHTML = "Enter positive Capital and Entry Price with Stop-Loss strictly below Entry Price for a long setup.";
+        return;
+      }
+      const riskBudget = cap * (riskPct / 100);
+      const riskPerShare = entry - stop;
+      const shares = Math.floor(riskBudget / riskPerShare);
+      const positionValue = shares * entry;
+      const pctOfCapital = (positionValue / cap) * 100;
+      const actualLoss = shares * riskPerShare;
+
+      out.className = riskPct > 2 ? "callout bad" : "callout good";
+      out.innerHTML = `
+        <strong>Recommended Max Size: ${shares.toLocaleString()} shares</strong><br/>
+        Position Value: <strong>${positionValue.toLocaleString(undefined, { maximumFractionDigits: 2 })}</strong> (${pctOfCapital.toFixed(1)}% of capital) ·
+        Risk per share: <strong>${riskPerShare.toFixed(2)}</strong> ·
+        Worst-case loss at stop: <strong>${actualLoss.toLocaleString(undefined, { maximumFractionDigits: 2 })}</strong>
+        ${riskPct > 2 ? `<div class="muted" style="margin-top:4px;">Warning: >2% risk per trade can cause steep drawdowns during losing streaks.</div>` : ""}
+      `;
+    }
+
+    function renderChecklist() {
+      const box = document.getElementById("checklistBox");
+      box.innerHTML = CHECKLIST.map((label, idx) => {
+        const checked = state.checks.includes(idx);
+        return `
+          <label class="checklist-row">
+            <input type="checkbox" data-idx="${idx}" ${checked ? "checked" : ""} />
+            <span>${label}</span>
+          </label>
+        `;
+      }).join("");
+      box.querySelectorAll("input[type=checkbox]").forEach(inp => {
+        inp.onchange = () => {
+          const idx = Number(inp.dataset.idx);
+          if (inp.checked && !state.checks.includes(idx)) state.checks.push(idx);
+          if (!inp.checked) state.checks = state.checks.filter(i => i !== idx);
+          saveState();
+          renderStats();
+          renderChecklist();
+        };
+      });
+
+      const passed = state.checks.length === CHECKLIST.length;
+      const banner = document.getElementById("gateBanner");
+      banner.className = passed ? "callout good" : "callout";
+      banner.innerHTML = passed
+        ? `<strong>GATE PASSED (${CHECKLIST.length}/${CHECKLIST.length}):</strong> Your process checks are complete. Still remember markets carry risk and no checklist guarantees returns.`
+        : `<strong>GATE LOCKED (${state.checks.length}/${CHECKLIST.length}):</strong> Complete every verification item above before executing a live order.`;
+    }
+
+    function renderQuiz() {
+      const box = document.getElementById("quizBox");
+      box.innerHTML = QUIZ.map((item, qIdx) => {
+        const picked = state.quizAnswers[qIdx];
+        const answered = typeof picked === "number";
+        const correct = answered && picked === item.ans;
+        return `
+          <div class="card" style="background:var(--panel-2); margin-bottom:12px;">
+            <strong>Q${qIdx + 1}. ${item.q}</strong>
+            <div style="margin-top:10px;">
+              ${item.opts.map((opt, oIdx) => {
+                const isPicked = picked === oIdx;
+                return `<button class="quiz-opt ${isPicked ? "primary" : ""}" data-q="${qIdx}" data-o="${oIdx}">${opt}</button>`;
+              }).join("")}
+            </div>
+            ${answered ? `<div class="callout ${correct ? "good" : "bad"}">${correct ? "Correct." : "Not quite."} ${item.why}</div>` : ""}
+          </div>
+        `;
+      }).join("");
+      box.querySelectorAll(".quiz-opt").forEach(btn => {
+        btn.onclick = () => {
+          state.quizAnswers[Number(btn.dataset.q)] = Number(btn.dataset.o);
+          saveState();
+          renderStats();
+          renderQuiz();
+        };
+      });
+    }
+
+    function renderStats() {
+      document.getElementById("statLessons").textContent = `${state.completedModules.length} / ${MODULES.length}`;
+      const score = QUIZ.reduce((acc, item, i) => acc + (state.quizAnswers[i] === item.ans ? 1 : 0), 0);
+      document.getElementById("statQuiz").textContent = `${score} / ${QUIZ.length}`;
+      const passed = state.checks.length === CHECKLIST.length;
+      const gateEl = document.getElementById("statGate");
+      gateEl.textContent = passed ? "READY" : "LOCKED";
+      gateEl.style.color = passed ? "var(--green)" : "var(--amber)";
+    }
+
+    function switchView(view) {
+      document.querySelectorAll(".nav-btn").forEach(b => b.classList.toggle("active", b.dataset.view === view));
+      for (const v of ["curriculum", "sizing", "checklist", "quiz"]) {
+        document.getElementById(`view-${v}`).classList.toggle("hidden", v !== view);
+      }
     }
 
     function render() {
-      const gSel = document.getElementById("groupFilter");
-      gSel.innerHTML = `<option value="ALL">All Groups</option>` + state.groups.map(g => `<option value="${esc(g)}">${esc(g)}</option>`).join("");
-      gSel.value = state.group;
-
-      const list = filteredStocks();
-      const listEl = document.getElementById("stockList");
-      listEl.innerHTML = list.map(s => `
-        <div class="stock-item ${s.symbol === state.selectedSymbol ? "active" : ""}" data-sym="${esc(s.symbol)}">
-          <strong>${esc(s.symbol)}</strong> <span class="muted">${esc(s.region)}</span>
-          ${s.quote ? `<span style="float:right; font-weight:700; color:${s.quote.dp>=0?"var(--green)":"var(--red)"};">${esc(s.quote.price.toFixed(2))}</span>` : ""}
-          <div class="muted">${esc(s.name)}</div>
-        </div>
-      `).join("") || `<div class="muted">No matching stocks.</div>`;
-      listEl.querySelectorAll(".stock-item").forEach(el => {
-        el.onclick = () => { state.selectedSymbol = el.dataset.sym; state.selectedClaimId = null; saveState(); render(); };
-      });
-
-      const stock = state.stocks.find(s => s.symbol === state.selectedSymbol) || list[0];
-      if (!stock) return;
-
-      document.getElementById("stockHeader").innerHTML = `
-        <h2 style="margin:0;">${esc(stock.name)} (${esc(stock.symbol)})</h2>
-        <div class="muted">Peers: ${esc((stock.peers||[]).join(", ") || "None")} · Groups: ${esc((stock.groups||[]).join(", "))}</div>
-      `;
-
-      const verdict = computeConclusion(stock);
-      document.getElementById("verdictBanner").innerHTML = `
-        <div>
-          <div class="muted">MULTI-SOURCE CONCLUSION (SCORE ${esc(verdict.score)})</div>
-          <div style="font-weight:600; margin-top:2px;">${esc(verdict.summary)}</div>
-          <div class="muted">${esc(verdict.reasons.join(" · "))}</div>
-        </div>
-        <div class="verdict-pill ${esc(verdict.cls)}">${esc(verdict.action)}</div>
-      `;
-
-      const feedEl = document.getElementById("claimsFeed");
-      if (state.window === "DEPS") {
-        feedEl.innerHTML = (stock.dependents||[]).map(d => `<div class="bullet">• ${esc(d)}</div>`).join("") || `<div class="muted">No dependencies listed.</div>`;
-      } else {
-        const claims = (stock.claims||[]).filter(c => c.window === state.window);
-        if (!state.selectedClaimId && claims.length) state.selectedClaimId = claims[0].id;
-        feedEl.innerHTML = claims.map(c => {
-          const v = verifyClaim(c);
-          return `
-            <div class="bullet ${esc(v.color)}" data-cid="${esc(c.id)}">
-              <div class="bullet-text">• ${esc(c.text)}</div>
-              <div class="meta-row">
-                <span class="badge ${esc(v.cls)}">${esc(v.badge)}</span>
-                <span class="muted">${esc(c.claimType)}</span>
-              </div>
-            </div>
-          `;
-        }).join("") || `<div class="muted">No items in this tab yet. Click "Fetch Live Multi-Source" or add API keys.</div>`;
-        feedEl.querySelectorAll(".bullet[data-cid]").forEach(el => {
-          el.onclick = () => { state.selectedClaimId = el.dataset.cid; renderAudit(stock); };
-        });
-      }
-      renderAudit(stock);
+      renderStats();
+      renderModules();
+      renderSizing();
+      renderChecklist();
+      renderQuiz();
     }
 
-    function renderAudit(stock) {
-      const claims = stock.claims || [];
-      const claim = claims.find(c => c.id === state.selectedClaimId) || claims[0];
-      const panel = document.getElementById("auditPanel");
-      if (!claim) {
-        panel.innerHTML = `<div class="muted">No claim selected. Indian NSE/BSE live ticks require a proxy/worker; US quotes & news use Finnhub/Alpha Vantage; US filings use SEC EDGAR.</div>`;
-        return;
-      }
-      const v = verifyClaim(claim);
-      panel.innerHTML = `
-        <div class="badge ${esc(v.cls)}" style="display:inline-block; margin-bottom:6px;">${esc(v.badge)}</div>
-        <div style="margin-bottom:8px;">${esc(v.reason)}</div>
-        ${(claim.sources||[]).map(s => `
-          <div class="source-box">
-            <div><strong>Tier ${esc(s.tier)}</strong> — ${esc(s.publisher)}</div>
-            <div class="muted">${esc(s.fetchedAtUtc)} · <code>${esc(s.checksum)}</code></div>
-            <div><a href="${esc(safeUrl(s.url))}" target="_blank" rel="noopener noreferrer" style="color:var(--accent);">${esc(s.url)}</a></div>
-          </div>
-        `).join("")}
-      `;
-    }
-
-    document.getElementById("addStockBtn").onclick = () => {
-      const sym = document.getElementById("newSymbolInput").value.trim().toUpperCase();
-      const reg = document.getElementById("newRegionSelect").value;
-      if (!sym) return;
-      let s = state.stocks.find(x => x.symbol === sym);
-      if (!s) {
-        s = { symbol:sym, name:`${sym} (Custom)`, region:sym.endsWith(".NS")||sym.endsWith(".BO")?"INDIA":reg, indiaCategory:null, peers:[], groups:[reg], dependents:[], quote:null, claims:[] };
-        state.stocks.unshift(s);
-      }
-      state.selectedSymbol = s.symbol;
-      document.getElementById("newSymbolInput").value = "";
-      saveState();
-      render();
-    };
-    document.getElementById("addGroupBtn").onclick = () => {
-      const g = document.getElementById("groupNameInput").value.trim();
-      if (!g) return;
-      if (!state.groups.includes(g)) state.groups.push(g);
-      const s = state.stocks.find(x => x.symbol === state.selectedSymbol);
-      if (s && !s.groups.includes(g)) s.groups.push(g);
-      document.getElementById("groupNameInput").value = "";
-      saveState();
-      render();
-    };
-    document.getElementById("searchInput").oninput = e => { state.query = e.target.value; render(); };
-    document.getElementById("regionFilter").onchange = e => { state.region = e.target.value; render(); };
-    document.getElementById("indiaCategoryFilter").onchange = e => { state.indiaCategory = e.target.value; render(); };
-    document.getElementById("groupFilter").onchange = e => { state.group = e.target.value; render(); };
-    document.querySelectorAll(".tab").forEach(btn => {
-      btn.onclick = () => { document.querySelectorAll(".tab").forEach(b=>b.classList.remove("active")); btn.classList.add("active"); state.window = btn.dataset.window; state.selectedClaimId = null; render(); };
+    document.querySelectorAll(".nav-btn").forEach(btn => {
+      btn.onclick = () => switchView(btn.dataset.view);
     });
-    document.getElementById("themeBtn").onclick = () => { const h = document.documentElement; h.dataset.theme = h.dataset.theme === "dark" ? "light" : "dark"; };
-    document.getElementById("refreshLiveBtn").onclick = refreshAllLive;
-
-    const modal = document.getElementById("sourcesModal");
-    document.getElementById("sourcesModalBtn").onclick = () => {
-      const k = getKeys();
-      document.getElementById("finnhubKeyInput").value = k.finnhub || "";
-      document.getElementById("alphaKeyInput").value = k.alpha || "";
-      modal.classList.add("open");
+    document.getElementById("marketTrack").onchange = e => {
+      state.track = e.target.value;
+      saveState();
+      renderModules();
     };
-    document.getElementById("closeModalBtn").onclick = () => modal.classList.remove("open");
-    document.getElementById("saveKeysBtn").onclick = () => {
-      localStorage.setItem(KEYS_STORAGE, JSON.stringify({
-        finnhub: document.getElementById("finnhubKeyInput").value.trim(),
-        alpha: document.getElementById("alphaKeyInput").value.trim()
-      }));
-      modal.classList.remove("open");
-      refreshAllLive();
+    ["capitalInput", "riskPctInput", "entryInput", "stopInput"].forEach(id => {
+      document.getElementById(id).oninput = renderSizing;
+    });
+    document.getElementById("themeBtn").onclick = () => {
+      const h = document.documentElement;
+      h.dataset.theme = h.dataset.theme === "dark" ? "light" : "dark";
     };
-    document.getElementById("clearKeysBtn").onclick = () => {
-      localStorage.removeItem(KEYS_STORAGE);
-      document.getElementById("finnhubKeyInput").value = "";
-      document.getElementById("alphaKeyInput").value = "";
+    document.getElementById("resetProgressBtn").onclick = () => {
+      state = { selectedModule: "m1", completedModules: [], checks: [], quizAnswers: {}, track: "BOTH" };
+      document.getElementById("marketTrack").value = "BOTH";
+      saveState();
       render();
     };
 
     loadState();
+    document.getElementById("marketTrack").value = state.track;
     render();
-    refreshAllLive();
   </script>
 </body>
 </html>
 """
 with open("index.html", "w", encoding="utf-8") as f:
-    f.write(html_code)
-print("Wrote index.html")
+    f.write(academy_html)
+print("Wrote PulseStock Academy index.html")
