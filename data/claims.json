@@ -1,0 +1,42 @@
+{
+  "generatedAtUtc": "2027-01-01T16:17:50.507314+00:00",
+  "stocks": [
+    {
+      "symbol": "NVDA",
+      "name": "NVIDIA CORP",
+      "region": "US",
+      "indiaCategory": null,
+      "peers": [
+        "AMD",
+        "AVGO"
+      ],
+      "groups": [
+        "Global AI"
+      ],
+      "dependents": [
+        "CoWoS packaging partners",
+        "HBM memory vendors"
+      ],
+      "claims": [
+        {
+          "id": "nvda-edgar-latest",
+          "window": "7D",
+          "claimType": "MATERIAL_EVENT",
+          "intendedSentiment": "NO_RISK",
+          "isSampleData": false,
+          "conflicts": [],
+          "text": "SEC EDGAR latest filings indexed: 4 (2026-12-28), 4 (2026-12-28), 4 (2026-12-16)",
+          "sources": [
+            {
+              "tier": 1,
+              "publisher": "SEC EDGAR Submissions API",
+              "url": "https://data.sec.gov/submissions/CIK0001045810.json",
+              "fetchedAtUtc": "2027-01-01T16:17:50.507314+00:00",
+              "checksum": "sha256:eb8fee5ad3a03994d7bab7b41140ed84d7a3db7ba2887be2b3d6363b7dccde71"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
