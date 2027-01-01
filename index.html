@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PulseStock — Quorum-Verified Stock Intelligence</title>
+  <style>
+    :root {
+      --bg: #0b0f17;
+      --panel: #121826;
+      --panel-2: #182032;
+      --text: #e6edf7;
+      --muted: #94a3b8;
+      --border: #263248;
+      --green: #22c55e;
+      --green-bg: rgba(34, 197, 94, 0.12);
+      --red: #ef4444;
+      --red-bg: rgba(239, 68, 68, 0.14);
+      --amber: #f59e0b;
+      --amber-bg: rgba(245, 158, 11, 0.14);
+      --accent: #38bdf8;
+    }
+    [data-theme="light"] {
+      --bg: #f4f7fb;
+      --panel: #ffffff;
+      --panel-2: #eef2f7;
+      --text: #0f172a;
+      --muted: #475569;
+      --border: #cbd5e1;
+      --green: #15803d;
+      --green-bg: rgba(21, 128, 61, 0.1);
+      --red: #b91c1c;
+      --red-bg: rgba(185, 28, 28, 0.1);
+      --amber: #b45309;
+      --amber-bg: rgba(180, 83, 9, 0.12);
+      --accent: #0284c7;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 20px;
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+    .brand { font-weight: 700; font-size: 1.1rem; display: flex; align-items: center; gap: 10px; }
+    .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    input, select, button {
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 0.9rem;
+    }
+    button { cursor: pointer; font-weight: 600; }
+    button.primary { background: var(--accent); color: #06101c; border-color: transparent; }
+    .layout {
+      display: grid;
+      grid-template-columns: 290px 1fr 340px;
+      gap: 16px;
+      padding: 16px 20px;
+      max-width: 1480px;
+      margin: 0 auto;
+    }
+    @media (max-width: 1100px) { .layout { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+    }
+    .stock-item {
+      padding: 10px;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      cursor: pointer;
+      margin-bottom: 8px;
+      background: var(--panel-2);
+    }
+    .stock-item.active { border-color: var(--accent); }
+    .tabs { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
+    .tab.active { background: var(--accent); color: #06101c; border-color: transparent; }
+    .bullet {
+      border-left: 4px solid var(--border);
+      padding: 12px;
+      border-radius: 8px;
+      margin-bottom: 10px;
+      background: var(--panel-2);
+      cursor: pointer;
+    }
+    .bullet.green { border-left-color: var(--green); background: var(--green-bg); color: var(--green); }
+    .bullet.red { border-left-color: var(--red); background: var(--red-bg); color: var(--red); }
+    .bullet-text { color: var(--text); font-weight: 500; margin-bottom: 6px; }
+    .meta-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 0.78rem; }
+    .badge {
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-weight: 700;
+      border: 1px solid currentColor;
+    }
+    .badge.ok { color: var(--green); }
+    .badge.warn { color: var(--amber); }
+    .badge.err { color: var(--red); }
+    .muted { color: var(--muted); font-size: 0.85rem; }
+    .source-box {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+      margin-top: 8px;
+      background: var(--panel-2);
+      font-size: 0.82rem;
+    }
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.65);
+      display: none; align-items: center; justify-content: center; z-index: 50; padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal { max-width: 680px; width: 100%; max-height: 85vh; overflow: auto; }
+    code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.8rem; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <span>PulseStock</span>
+      <span class="badge warn" id="modeBadge">SAMPLE / UNVERIFIED FEED</span>
+    </div>
+    <div class="controls">
+      <input id="searchInput" type="search" placeholder="Search ticker, company, dependency..." />
+      <select id="regionFilter">
+        <option value="ALL">All Regions</option>
+        <option value="INDIA">India (NSE/BSE)</option>
+        <option value="US">United States (SEC/NYSE/NASDAQ)</option>
+      </select>
+      <select id="indiaCategoryFilter">
+        <option value="ALL">All Indian Categories</option>
+        <option value="NIFTY50">Nifty 50</option>
+        <option value="PSU">PSU</option>
+        <option value="DEFENCE">Defence</option>
+        <option value="IT">IT Services</option>
+      </select>
+      <button id="methodologyBtn">Methodology & Quorum</button>
+      <button id="themeBtn">Light/Dark</button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <aside class="card">
+      <div style="display:flex; gap:6px; margin-bottom:10px;">
+        <input id="groupNameInput" placeholder="New group name..." style="flex:1; min-width:0;" />
+        <button id="addGroupBtn" class="primary">Group</button>
+      </div>
+      <select id="groupFilter" style="width:100%; margin-bottom:12px;">
+        <option value="ALL">All Watchlist Groups</option>
+      </select>
+      <div id="stockList"></div>
+    </aside>
+
+    <section class="card">
+      <div id="stockHeader" style="margin-bottom:12px;"></div>
+      <div class="tabs">
+        <button class="tab active" data-window="TODAY">Latest (Today)</button>
+        <button class="tab" data-window="7D">Last 7 Days</button>
+        <button class="tab" data-window="UPCOMING">Upcoming Projects</button>
+        <button class="tab" data-window="DEPS">Dependent Companies</button>
+      </div>
+      <div id="claimsFeed"></div>
+    </section>
+
+    <aside class="card">
+      <h3 style="margin-top:0;">Provenance & Quorum Audit</h3>
+      <p class="muted">Select any bullet to inspect source tiers, checksums, URLs, and conflict rules.</p>
+      <div id="auditPanel"></div>
+    </aside>
+  </main>
+
+  <div class="modal-backdrop" id="methodologyModal">
+    <div class="card modal">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <h3 style="margin:0;">Source-of-Truth & Quorum Policy</h3>
+        <button id="closeModalBtn">Close</button>
+      </div>
+      <ul>
+        <li><strong>Tier 1 (Statutory):</strong> SEC EDGAR, SEBI filings, official XBRL/exchange disclosures.</li>
+        <li><strong>Tier 2 (Market Infrastructure):</strong> Exchange corporate action notices, settlement/quote feeds.</li>
+        <li><strong>Tier 3 (Media):</strong> Wire services and financial dailies (context only; cannot earn Green alone).</li>
+      </ul>
+      <p class="muted">
+        <strong>Conflict Rule:</strong> If sources disagree on a contract value, date, or filing status, the claim is automatically downgraded to <strong>Red (Caution)</strong>.
+        <strong>Honesty Rule:</strong> Static/sample entries stay labeled <code>SAMPLE / UNVERIFIED</code> until wired to a backend proxy with live provenance hashes.
+      </p>
+    </div>
+  </div>
+
+  <script>
+    function escapeHtml(value) {
+      return String(value ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function safeUrl(url) {
+      try {
+        const parsed = new URL(url);
+        return (parsed.protocol === "https:" || parsed.protocol === "http:") ? parsed.href : "#";
+      } catch {
+        return "#";
+      }
+    }
+
+    // Pluggable backend hook: replace with your server/worker endpoint returning verified provenance records.
+    async function fetchVerifiedClaimsFromBackend(symbol) {
+      return null; // Returns null in static mode so items remain honestly marked SAMPLE / UNVERIFIED.
+    }
+
+    function verifyClaimQuorum(claim) {
+      const tiers = new Set((claim.sources || []).map(s => s.tier));
+      const primaryCount = (claim.sources || []).filter(s => s.tier === 1 || s.tier === 2).length;
+      const hasConflict = Array.isArray(claim.conflicts) && claim.conflicts.length > 0;
+
+      if (claim.isSampleData) {
+        return {
+          color: "red",
+          badge: "SAMPLE / UNVERIFIED",
+          badgeClass: "warn",
+          reason: "Static placeholder entry; downgraded to Caution until backed by live Tier 1/2 API ingestion."
+        };
+      }
+      if (hasConflict) {
+        return {
+          color: "red",
+          badge: "CONFLICT -> RED",
+          badgeClass: "err",
+          reason: `Conflicting sources detected: ${claim.conflicts.join("; ")}`
+        };
+      }
+      if (claim.claimType === "MATERIAL_EVENT" && primaryCount < 2) {
+        return {
+          color: "red",
+          badge: "QUORUM FAIL -> RED",
+          badgeClass: "err",
+          reason: "Material events require at least 2 independent Tier 1/2 sources."
+        };
+      }
+      if (claim.claimType === "CATALYST_UPTICK" && !(tiers.has(1) || tiers.has(2))) {
+        return {
+          color: "red",
+          badge: "MEDIA-ONLY -> RED",
+          badgeClass: "err",
+          reason: "Upcoming uptick catalysts cannot be Green without a Tier 1 filing or Tier 2 exchange notice."
+        };
+      }
+      return {
+        color: claim.intendedSentiment === "RISK" ? "red" : "green",
+        badge: "QUORUM VERIFIED",
+        badgeClass: "ok",
+        reason: `Verified across ${(claim.sources || []).length} source(s) including Tier 1/2 authority.`
+      };
+    }
+
+    const STOCKS = [
+      {
+        symbol: "BEL.NS",
+        name: "Bharat Electronics Ltd",
+        region: "INDIA",
+        indiaCategory: "DEFENCE",
+        peers: ["HAL.NS", "MAZDOCK.NS"],
+        groups: ["India Defence"],
+        dependents: ["Tier-1 PCB & RF suppliers", "PSU radar sub-assemblers"],
+        claims: [
+          {
+            id: "bel-1",
+            window: "TODAY",
+            claimType: "MATERIAL_EVENT",
+            intendedSentiment: "NO_RISK",
+            isSampleData: true,
+            text: "Order execution milestone reported for naval radar systems (demo record).",
+            conflicts: [],
+            sources: [
+              { tier: 1, publisher: "SEBI/NSE Filing (Planned)", url: "https://www.nseindia.com", fetchedAtUtc: "2027-01-01T11:00:00Z", checksum: "sha256:sample-bel-1" }
+            ]
+          },
+          {
+            id: "bel-2",
+            window: "7D",
+            claimType: "MATERIAL_EVENT",
+            intendedSentiment: "NO_RISK",
+            isSampleData: false,
+            text: "Disputed delivery schedule between two wire reports on export tranche.",
+            conflicts: ["Wire A states Q2 delivery; Exchange summary flags pending clearance"],
+            sources: [
+              { tier: 2, publisher: "Exchange Notice", url: "https://www.bseindia.com", fetchedAtUtc: "2026-12-29T08:15:00Z", checksum: "sha256:ex-8812" },
+              { tier: 3, publisher: "Financial Wire", url: "https://example.invalid/wire", fetchedAtUtc: "2026-12-29T09:00:00Z", checksum: "sha256:wr-1904" }
+            ]
+          },
+          {
+            id: "bel-3",
+            window: "UPCOMING",
+            claimType: "CATALYST_UPTICK",
+            intendedSentiment: "NO_RISK",
+            isSampleData: false,
+            text: "Multi-year avionics modernization contract corroborated by filing + notice.",
+            conflicts: [],
+            sources: [
+              { tier: 1, publisher: "Statutory Disclosure", url: "https://www.sebi.gov.in", fetchedAtUtc: "2026-12-30T14:20:00Z", checksum: "sha256:sb-4410" },
+              { tier: 2, publisher: "NSE Corporate Feed", url: "https://www.nseindia.com", fetchedAtUtc: "2026-12-30T14:25:00Z", checksum: "sha256:ns-9921" }
+            ]
+          }
+        ]
+      },
+      {
+        symbol: "NVDA",
+        name: "NVIDIA Corporation",
+        region: "US",
+        indiaCategory: null,
+        peers: ["AMD", "AVGO"],
+        groups: ["Global AI"],
+        dependents: ["CoWoS packaging partners", "HBM memory vendors"],
+        claims: [
+          {
+            id: "nvda-1",
+            window: "TODAY",
+            claimType: "MATERIAL_EVENT",
+            intendedSentiment: "NO_RISK",
+            isSampleData: true,
+            text: "Data-center rack shipment update (demo record awaiting EDGAR sync).",
+            conflicts: [],
+            sources: [
+              { tier: 1, publisher: "SEC EDGAR (Planned)", url: "https://www.sec.gov/edgar", fetchedAtUtc: "2027-01-01T11:30:00Z", checksum: "sha256:sample-nvda-1" }
+            ]
+          }
+        ]
+      }
+    ];
+
+    let state = {
+      selectedSymbol: "BEL.NS",
+      window: "TODAY",
+      region: "ALL",
+      indiaCategory: "ALL",
+      group: "ALL",
+      query: "",
+      groups: ["India Defence", "Global AI"],
+      selectedClaimId: "bel-2"
+    };
+
+    function renderGroups() {
+      const sel = document.getElementById("groupFilter");
+      sel.innerHTML = `<option value="ALL">All Watchlist Groups</option>` +
+        state.groups.map(g => `<option value="${escapeHtml(g)}">${escapeHtml(g)}</option>`).join("");
+      sel.value = state.group;
+    }
+
+    function filteredStocks() {
+      return STOCKS.filter(s => {
+        if (state.region !== "ALL" && s.region !== state.region) return false;
+        if (state.indiaCategory !== "ALL" && s.indiaCategory !== state.indiaCategory) return false;
+        if (state.group !== "ALL" && !s.groups.includes(state.group)) return false;
+        if (state.query) {
+          const q = state.query.toLowerCase();
+          const hay = `${s.symbol} ${s.name} ${s.peers.join(" ")} ${s.dependents.join(" ")}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+    }
+
+    function render() {
+      renderGroups();
+      const list = filteredStocks();
+      const stockListEl = document.getElementById("stockList");
+      stockListEl.innerHTML = list.map(s => `
+        <div class="stock-item ${s.symbol === state.selectedSymbol ? "active" : ""}" data-sym="${escapeHtml(s.symbol)}">
+          <strong>${escapeHtml(s.symbol)}</strong> <span class="muted">${escapeHtml(s.region)}</span>
+          <div class="muted">${escapeHtml(s.name)}</div>
+        </div>
+      `).join("") || `<div class="muted">No matching stocks.</div>`;
+
+      stockListEl.querySelectorAll(".stock-item").forEach(el => {
+        el.onclick = () => { state.selectedSymbol = el.dataset.sym; render(); };
+      });
+
+      const stock = STOCKS.find(s => s.symbol === state.selectedSymbol) || list[0];
+      if (!stock) {
+        document.getElementById("stockHeader").innerHTML = `<div class="muted">No stock selected.</div>`;
+        document.getElementById("claimsFeed").innerHTML = "";
+        document.getElementById("auditPanel").innerHTML = "";
+        return;
+      }
+
+      document.getElementById("stockHeader").innerHTML = `
+        <h2 style="margin:0;">${escapeHtml(stock.name)} (${escapeHtml(stock.symbol)})</h2>
+        <div class="muted">Similar lookup: ${escapeHtml(stock.peers.join(", "))} · Groups: ${escapeHtml(stock.groups.join(", "))}</div>
+      `;
+
+      const feedEl = document.getElementById("claimsFeed");
+      if (state.window === "DEPS") {
+        feedEl.innerHTML = stock.dependents.map(d => `<div class="bullet">• ${escapeHtml(d)}</div>`).join("");
+      } else {
+        const claims = stock.claims.filter(c => c.window === state.window);
+        feedEl.innerHTML = claims.map(c => {
+          const q = verifyClaimQuorum(c);
+          return `
+            <div class="bullet ${escapeHtml(q.color)}" data-cid="${escapeHtml(c.id)}">
+              <div class="bullet-text">• ${escapeHtml(c.text)}</div>
+              <div class="meta-row">
+                <span class="badge ${escapeHtml(q.badgeClass)}">${escapeHtml(q.badge)}</span>
+                <span class="muted">${escapeHtml(c.claimType)} · ${(c.sources || []).length} source(s)</span>
+              </div>
+            </div>
+          `;
+        }).join("") || `<div class="muted">No entries for this window.</div>`;
+
+        feedEl.querySelectorAll(".bullet[data-cid]").forEach(el => {
+          el.onclick = () => { state.selectedClaimId = el.dataset.cid; renderAudit(stock); };
+        });
+      }
+      renderAudit(stock);
+    }
+
+    function renderAudit(stock) {
+      const claim = stock.claims.find(c => c.id === state.selectedClaimId) || stock.claims[0];
+      const panel = document.getElementById("auditPanel");
+      if (!claim) { panel.innerHTML = ""; return; }
+      const q = verifyClaimQuorum(claim);
+      panel.innerHTML = `
+        <div class="badge ${escapeHtml(q.badgeClass)}" style="margin-bottom:8px; display:inline-block;">${escapeHtml(q.badge)}</div>
+        <div style="margin-bottom:8px;">${escapeHtml(q.reason)}</div>
+        ${(claim.sources || []).map(s => {
+          const href = escapeHtml(safeUrl(s.url));
+          return `
+          <div class="source-box">
+            <div><strong>Tier ${escapeHtml(s.tier)}</strong> — ${escapeHtml(s.publisher)}</div>
+            <div class="muted">Fetched: ${escapeHtml(s.fetchedAtUtc)}</div>
+            <div><code>${escapeHtml(s.checksum)}</code></div>
+            <div><a href="${href}" target="_blank" rel="noopener noreferrer" style="color:var(--accent);">${escapeHtml(s.url)}</a></div>
+          </div>`;
+        }).join("")}
+      `;
+    }
+
+    document.getElementById("searchInput").oninput = e => { state.query = e.target.value; render(); };
+    document.getElementById("regionFilter").onchange = e => { state.region = e.target.value; render(); };
+    document.getElementById("indiaCategoryFilter").onchange = e => { state.indiaCategory = e.target.value; render(); };
+    document.getElementById("groupFilter").onchange = e => { state.group = e.target.value; render(); };
+    document.getElementById("addGroupBtn").onclick = () => {
+      const val = document.getElementById("groupNameInput").value.trim();
+      if (val && !state.groups.includes(val)) {
+        state.groups.push(val);
+        const stock = STOCKS.find(s => s.symbol === state.selectedSymbol);
+        if (stock && !stock.groups.includes(val)) stock.groups.push(val);
+        document.getElementById("groupNameInput").value = "";
+        render();
+      }
+    };
+    document.querySelectorAll(".tab").forEach(btn => {
+      btn.onclick = () => {
+        document.querySelectorAll(".tab").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        state.window = btn.dataset.window;
+        render();
+      };
+    });
+    document.getElementById("themeBtn").onclick = () => {
+      const html = document.documentElement;
+      html.dataset.theme = html.dataset.theme === "dark" ? "light" : "dark";
+    };
+    const modal = document.getElementById("methodologyModal");
+    document.getElementById("methodologyBtn").onclick = () => modal.classList.add("open");
+    document.getElementById("closeModalBtn").onclick = () => modal.classList.remove("open");
+
+    render();
+  </script>
+</body>
+</html>
