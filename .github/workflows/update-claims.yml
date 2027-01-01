@@ -1,0 +1,75 @@
+name: Update Quorum Claims Feed
+on:
+  schedule:
+    - cron: "0 */6 * * *"
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+jobs:
+  build-feed:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Fetch SEC EDGAR company submissions sample (with required UA)
+        run: |
+          python - <<'PY'
+          import hashlib, json, urllib.request
+          from datetime import datetime, timezone
+
+          req = urllib.request.Request(
+              "https://data.sec.gov/submissions/CIK0001045810.json",
+              headers={"User-Agent": "PulseStockVerifier research@example.com"}
+          )
+          now = datetime.now(timezone.utc).isoformat()
+          try:
+              with urllib.request.urlopen(req, timeout=20) as resp:
+                  payload = resp.read()
+              digest = hashlib.sha256(payload).hexdigest()
+              doc = json.loads(payload)
+              recent = doc.get("filings", {}).get("recent", {})
+              forms = recent.get("form", [])[:3]
+              dates = recent.get("filingDate", [])[:3]
+              summary = ", ".join(f"{f} ({d})" for f, d in zip(forms, dates)) or "Recent filings available"
+              stock = {
+                  "symbol": "NVDA",
+                  "name": doc.get("name", "NVIDIA Corporation"),
+                  "region": "US",
+                  "indiaCategory": None,
+                  "peers": ["AMD", "AVGO"],
+                  "groups": ["Global AI"],
+                  "dependents": ["CoWoS packaging partners", "HBM memory vendors"],
+                  "claims": [{
+                      "id": "nvda-edgar-latest",
+                      "window": "7D",
+                      "claimType": "MATERIAL_EVENT",
+                      "intendedSentiment": "NO_RISK",
+                      "isSampleData": False,
+                      "conflicts": [],
+                      "text": f"SEC EDGAR latest filings indexed: {summary}",
+                      "sources": [{
+                          "tier": 1,
+                          "publisher": "SEC EDGAR Submissions API",
+                          "url": "https://data.sec.gov/submissions/CIK0001045810.json",
+                          "fetchedAtUtc": now,
+                          "checksum": f"sha256:{digest}"
+                      }]
+                  }]
+              }
+              out = {"generatedAtUtc": now, "stocks": [stock]}
+              with open("data/claims.json", "w", encoding="utf-8") as f:
+                  json.dump(out, f, indent=2)
+          except Exception as e:
+              print("Feed update skipped:", e)
+          PY
+      - name: Commit updated data/claims.json
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/claims.json
+          git diff --cached --quiet || git commit -m "chore: refresh quorum-verified claims feed"
+          git push
