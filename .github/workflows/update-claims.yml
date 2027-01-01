@@ -11,21 +11,31 @@ jobs:
   build-feed:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Fetch SEC EDGAR company submissions sample (with required UA)
+
+      - name: Fetch SEC EDGAR company submissions (quorum seed)
         run: |
+          mkdir -p data
           python - <<'PY'
-          import hashlib, json, urllib.request
+          import hashlib, json, os, urllib.request
           from datetime import datetime, timezone
 
+          os.makedirs("data", exist_ok=True)
           req = urllib.request.Request(
               "https://data.sec.gov/submissions/CIK0001045810.json",
               headers={"User-Agent": "PulseStockVerifier research@example.com"}
           )
           now = datetime.now(timezone.utc).isoformat()
+          out_path = "data/claims.json"
+
           try:
               with urllib.request.urlopen(req, timeout=20) as resp:
                   payload = resp.read()
@@ -61,15 +71,26 @@ jobs:
                   }]
               }
               out = {"generatedAtUtc": now, "stocks": [stock]}
-              with open("data/claims.json", "w", encoding="utf-8") as f:
+              with open(out_path, "w", encoding="utf-8") as f:
                   json.dump(out, f, indent=2)
+              print("Wrote", out_path)
           except Exception as e:
               print("Feed update skipped:", e)
+              if not os.path.exists(out_path):
+                  fallback = {"generatedAtUtc": now, "stocks": []}
+                  with open(out_path, "w", encoding="utf-8") as f:
+                      json.dump(fallback, f, indent=2)
           PY
-      - name: Commit updated data/claims.json
+
+      - name: Commit and push updated data/claims.json
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add data/claims.json
-          git diff --cached --quiet || git commit -m "chore: refresh quorum-verified claims feed"
-          git push
+          if git diff --cached --quiet; then
+            echo "No changes to commit."
+            exit 0
+          fi
+          git commit -m "chore: refresh quorum-verified claims feed"
+          git pull --rebase --autostash origin main
+          git push origin HEAD:main
